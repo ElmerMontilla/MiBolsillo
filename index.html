@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiBolsillo - Gestor de Gastos</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .contenedor { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 500px; }
+        h1 { text-align: center; color: #1f2937; margin-top: 0;}
+        .balance-tarjeta { background: #e5e7eb; padding: 20px; text-align: center; border-radius: 8px; margin-bottom: 20px; }
+        .balance-tarjeta p { margin: 0; color: #4b5563; font-size: 14px; text-transform: uppercase; font-weight: bold;}
+        .balance-tarjeta h2 { margin: 10px 0 0 0; font-size: 36px; color: #111827; }
+        form { display: flex; flex-direction: column; gap: 15px; margin-bottom: 25px;}
+        input, select, button { padding: 12px; font-size: 16px; border: 1px solid #d1d5db; border-radius: 6px; }
+        button { background: #2563eb; color: white; font-weight: bold; border: none; cursor: pointer; transition: background 0.3s;}
+        button:hover { background: #1d4ed8; }
+        h3 { color: #374151; border-bottom: 2px solid #e5e7eb; padding-bottom: 5px;}
+        ul { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto;}
+        li { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #f3f4f6; }
+        .ingreso { color: #059669; font-weight: bold; }
+        .gasto { color: #dc2626; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor">
+        <h1>MiBolsillo</h1>
+        
+        <div class="balance-tarjeta">
+            <p>Balance Disponible</p>
+            <h2 id="balance-total">$0.00</h2>
+        </div>
+
+        <form id="formulario">
+            <input type="text" id="descripcion" placeholder="Descripción (Ej. Sueldo, Cena)" required>
+            <input type="number" id="monto" placeholder="Monto (Ej. 500)" required min="1" step="0.01">
+<select id="tipo" aria-label="Tipo de transaccion">                <option value="ingreso">Ingreso (+)</option>
+                <option value="gasto">Gasto (-)</option>
+            </select>
+            <button type="submit" id="btn-guardar">Guardar Transacción</button>
+        </form>
+
+        <h3>Últimos Movimientos</h3>
+        <ul id="historial"></ul>
+    </div>
+
+    <script>
+        // Usamos LocalStorage para que los datos no se borren al recargar la página
+        let transacciones = JSON.parse(localStorage.getItem('movimientos')) || [];
+
+        const formulario = document.getElementById('formulario');
+        const balanceTotalEl = document.getElementById('balance-total');
+        const historialEl = document.getElementById('historial');
+
+        function actualizarInterfaz() {
+            historialEl.innerHTML = '';
+            let total = 0;
+
+            transacciones.forEach((transaccion) => {
+                // Sumar o restar al total
+                if(transaccion.tipo === 'ingreso') { total += transaccion.monto; } 
+                else { total -= transaccion.monto; }
+
+                // Crear elemento en la lista visual
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span>${transaccion.descripcion}</span> 
+                    <span class="${transaccion.tipo}">
+                        ${transaccion.tipo === 'ingreso' ? '+' : '-'}$${transaccion.monto.toFixed(2)}
+                    </span>
+                `;
+                historialEl.appendChild(li);
+            });
+
+            balanceTotalEl.innerText = `$${total.toFixed(2)}`;
+            localStorage.setItem('movimientos', JSON.stringify(transacciones));
+        }
+
+        formulario.addEventListener('submit', function(evento) {
+            evento.preventDefault();
+            
+            const desc = document.getElementById('descripcion').value;
+            const monto = parseFloat(document.getElementById('monto').value);
+            const tipo = document.getElementById('tipo').value;
+
+            if (desc.trim() === '' || isNaN(monto) || monto <= 0) return;
+
+            transacciones.push({ descripcion: desc, monto: monto, tipo: tipo });
+            
+            formulario.reset();
+            actualizarInterfaz();
+        });
+
+        // Cargar datos iniciales
+        actualizarInterfaz();
+    </script>
+</body>
+</html>
